@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 07 – JavaScript APIs</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(to right, #b2fefa, #0ed2f7);
+      margin: 0;
+      padding: 25px;
+      color: #222;
+    }
+    h1, h2 { text-align: center; margin-top: 20px; }
+    section {
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      margin: 20px auto;
+      max-width: 850px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      padding: 8px;
+      border: 1px solid #ccc;
+      text-align: center;
+    }
+    th { background: #0078D7; color: #fff; }
+    img { max-width: 100%; display: block; margin: 10px auto; }
+    input, button {
+      padding: 8px 10px;
+      margin-top: 6px;
+    }
+    #result { margin-top: 10px; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <h1>Lab 07 – JavaScript APIs (Weather, APOD &amp; Blood Supply)</h1>
+
+  <!-- 🕒 Alert & current time -->
+  <section id="timeout">
+    <h2>1️⃣ Alert after Timeout (Arrow Function)</h2>
+    <p id="current-time"></p>
+  </section>
+
+  <!-- 🌌 NASA APOD -->
+  <section id="apod">
+    <h2>2️⃣ NASA Astronomy Picture of the Day (API)</h2>
+    <h3 id="apod-title"></h3>
+    <img id="apod-img" alt="NASA APOD image">
+    <p id="apod-desc"></p>
+  </section>
+
+  <!-- 🌤 Weather Forecast -->
+  <section id="weather">
+    <h2>3️⃣ Weather Forecast (API)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Period</th>
+          <th>Temperature</th>
+          <th>Wind</th>
+        </tr>
+      </thead>
+      <tbody id="weather-forecast">
+        <tr><td colspan="3">Loading weather data…</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 🩸 Blood Supply -->
+  <section id="blood">
+    <h2>4️⃣ Blood Supply (API Simulation)</h2>
+    <label>
+      Blood Type:
+      <input id="blood-type" placeholder="e.g. O+">
+    </label>
+    <button id="check-btn">Check Availability</button>
+    <div id="result"></div>
+  </section>
+
+<script>
+// ======================================================
+// 1️⃣ Alert after Timeout & Current Time (Arrow Function)
+// ======================================================
+const showTime = () => {
+  const now = new Date().toLocaleTimeString();
+  document.getElementById('current-time').textContent =
+    `Current time: ${now}`;
+};
+showTime();
+setTimeout(() => {
+  alert(`The current time is ${new Date().toLocaleTimeString()}`);
+}, 3000);
+
+// ======================================================
+// 2️⃣ NASA APOD (API)
+// ======================================================
+const nasaKey = 'DEMO_KEY';   // replace with your own key if required
+fetch(`https://api.nasa.gov/planetary/apod?api_key=${nasaKey}`)
+  .then(res => res.json())
+  .then(data => {
+    document.getElementById('apod-title').textContent = data.title;
+    document.getElementById('apod-img').src = data.url;
+    document.getElementById('apod-desc').textContent = data.explanation;
+  })
+  .catch(() => {
+    document.getElementById('apod-title').textContent =
+      'Error loading NASA APOD data.';
+  });
+
+// ======================================================
+// 3️⃣ Weather Forecast (API) – National Weather Service
+// ======================================================
+const weatherUrl = 'https://api.weather.gov/gridpoints/MPX/116,72/forecast';
+const weatherTable = document.querySelector('#weather-forecast');
+
+fetch(weatherUrl)
+  .then(response => {
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
+  })
+  .then(weatherJson => displayWeatherTable(weatherJson))
+  .catch(error => {
+    console.error('Weather API error:', error);
+    alert('Sorry, could not get weather forecast.');
+    weatherTable.innerHTML =
+      "<tr><td colspan='3'>Error loading weather data.</td></tr>";
+  });
+
+function displayWeatherTable(weatherJson) {
+  const periods = weatherJson.properties?.periods;
+  if (!periods) {
+    weatherTable.innerHTML =
+      '<tr><td colspan="3">No forecast data available.</td></tr>';
+    return;
+  }
+  weatherTable.innerHTML = '';
+  periods.slice(0, 7).forEach(p => {
+    weatherTable.innerHTML += `
+      <tr>
+        <td>${p.name}</td>
+        <td>${p.temperature}°${p.temperatureUnit}</td>
+        <td>${p.windSpeed} ${p.windDirection}</td>
+      </tr>`;
+  });
+}
+
+// ======================================================
+// 4️⃣ Blood Supply (Mock API Simulation)
+// ======================================================
+document.getElementById('check-btn').addEventListener('click', () => {
+  const type = document.getElementById('blood-type').value.trim().toUpperCase();
+  const result = document.getElementById('result');
+  if (!type) {
+    result.textContent = 'Please enter a blood type.';
+    return;
+  }
+
+  // Mock endpoint (simulate real API)
+  fetch(`https://api.mocki.io/v2/549a5d8b/BloodUnits`) // example public mock JSON
+    .then(res => {
+      if (!res.ok) throw new Error('Network error');
+      return res.json();
+    })
+    .then(data => {
+      // Example data: [{type:'A+', units: 12}, {type:'O+', units: 8}]
+      const found = data.find(b => b.type === type);
+      if (found) {
+        result.textContent = `Blood type ${found.type}: ${found.units} units available.`;
+      } else {
+        result.textContent = `No data for blood type ${type}.`;
+      }
+    })
+    .catch(() => {
+      result.textContent = 'Error: Unable to fetch blood supply data.';
+    });
+});
+</script>
+</body>
+</html>
